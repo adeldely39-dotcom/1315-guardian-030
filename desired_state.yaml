@@ -1,0 +1,19 @@
+npm_xyz: "030"
+syslog_server: 10.255.255.255
+
+guardian:
+  poll_interval: 15
+  max_heal_attempts: 3
+
+router_policy:
+  loopback:
+    name: Loopback30
+    ip: 10.30.30.1
+    mask: 255.255.255.255
+    description: PROTECTED_BY_GUARDIAN_030
+
+switch_policy:
+  critical_vlan:
+    id: 30
+    name: GUARDIAN_030
+

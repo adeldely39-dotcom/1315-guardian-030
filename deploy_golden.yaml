@@ -1,0 +1,78 @@
+- name: Golden State - Routers
+  hosts: all
+  gather_facts: false
+  vars_files:
+    - desired_state.yaml
+
+  vars:
+    xyz_val: "{{ npm_xyz | string }}"
+    syslog_val: "{{ syslog_server | string }}"
+    lb_name: "{{ router_policy.loopback.name | default('Loopback' ~ xyz_val) }}"
+    lb_ip: "{{ router_policy.loopback.ip }}"
+    lb_mask: "{{ router_policy.loopback.mask | default('255.255.255.255') }}"
+    lb_desc: "{{ router_policy.loopback.description | default('PROTECTED_BY_GUARDIAN_' ~ xyz_val) }}"
+
+  tasks:
+    - name: End play for non-router hosts
+      meta: end_host
+      when: not (inventory_hostname is match('^R1-'))
+
+    - name: Configure router hostname and syslog
+      cisco.ios.ios_config:
+        lines:
+          - "hostname {{ inventory_hostname }}"
+          - "logging host {{ syslog_val }}"
+      notify: Save config
+
+    - name: Configure router loopback interface
+      cisco.ios.ios_config:
+        parents:
+          - "interface {{ lb_name }}"
+        lines:
+          - "ip address {{ lb_ip }} {{ lb_mask }}"
+          - "description {{ lb_desc }}"
+      notify: Save config
+
+  handlers:
+    - name: Save config
+      cisco.ios.ios_config:
+        save_when: modified
+
+- name: Golden State - Switches
+  hosts: all
+  gather_facts: false
+  vars_files:
+    - desired_state.yaml
+
+  vars:
+    xyz_val: "{{ npm_xyz | string }}"
+    syslog_val: "{{ syslog_server | string }}"
+    vlan_num: "{{ switch_policy.critical_vlan.id | string }}"
+    vlan_label: "{{ switch_policy.critical_vlan.name | default('GUARDIAN_' ~ xyz_val) }}"
+
+  tasks:
+    - name: End play for non-switch hosts
+      meta: end_host
+      when: not (('Switch' in inventory_hostname) or (inventory_hostname is match('^S[1-5]-')))
+
+    - name: Configure switch hostname and syslog
+      cisco.ios.ios_config:
+        lines:
+          - "hostname {{ inventory_hostname }}"
+          - "logging host {{ syslog_val }}"
+      notify: Save config
+
+    - name: Configure critical VLAN on switches
+      cisco.ios.ios_config:
+        parents:
+          - "vlan {{ vlan_num }}"
+        lines:
+          - "name {{ vlan_label }}"
+      notify: Save config
+
+  handlers:
+    - name: Save config
+      cisco.ios.ios_command:
+        commands:
+          - write memory
+
