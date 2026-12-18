@@ -33,6 +33,22 @@
           - "description {{ lb_desc }}"
       notify: Save config
 
+    - name: Check loopback status
+      cisco.ios.ios_command:
+        commands:
+          - "show interfaces {{ lb_name }}"
+      register: lb_status
+      changed_when: false
+
+    - name: Ensure loopback is enabled
+      cisco.ios.ios_config:
+        parents:
+          - "interface {{ lb_name }}"
+        lines:
+          - "no shutdown"
+      when: "'administratively down' in lb_status.stdout[0]"
+      notify: Save config
+
   handlers:
     - name: Save config
       cisco.ios.ios_config:
@@ -42,6 +58,7 @@
   hosts: all
   gather_facts: false
   vars_files:
+
     - desired_state.yaml
 
   vars:
@@ -75,4 +92,3 @@
       cisco.ios.ios_command:
         commands:
           - write memory
-

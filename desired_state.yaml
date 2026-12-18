@@ -1,6 +1,5 @@
 npm_xyz: "030"
-syslog_server: 10.255.255.255
-
+syslog_server: 10.0.137.223
 guardian:
   poll_interval: 15
   max_heal_attempts: 3
